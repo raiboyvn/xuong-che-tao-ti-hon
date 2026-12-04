@@ -92,6 +92,15 @@ const SOUNDS = {
   note_1: synthSegment(329.63, 329.63, 0.26, 'triangle', 0.5), // E4
   note_2: synthSegment(392.0, 392.0, 0.26, 'triangle', 0.5), // G4
   note_3: synthSegment(523.25, 523.25, 0.26, 'triangle', 0.5), // C5
+  // Cheerful 6.4s looping marimba BGM in C major
+  bgm: concatSegments(
+    [
+      523.25, 659.25, 783.99, 659.25,
+      880.0, 783.99, 659.25, 587.33,
+      523.25, 659.25, 783.99, 1046.5,
+      880.0, 783.99, 659.25, 523.25,
+    ].map((f) => synthSegment(f, f, 0.36, 'sine', 0.22))
+  ),
 };
 
 for (const [name, samples] of Object.entries(SOUNDS)) {

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LayoutChangeEvent,
   PanResponder,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -247,10 +248,16 @@ export const PhysicsGameStage: React.FC<Props> = ({
     triggerHaptic(hapticsEnabled, 'medium');
     playSound(soundEnabled, 'tap');
 
-    const step = () => {
+    let lastFrameTs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+
+    const step = (nowTs?: number) => {
       if (statusRef.current !== 'running' || !engineRef.current || !ballRef.current) return;
 
-      Matter.Engine.update(engineRef.current, 1000 / 60);
+      const now = nowTs ?? (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      const dt = Math.min(22, Math.max(8, now - lastFrameTs));
+      lastFrameTs = now;
+
+      Matter.Engine.update(engineRef.current, dt);
       const pos = ballRef.current.position;
       setBallPos({ x: pos.x, y: pos.y });
       setBallAngle(ballRef.current.angle);
@@ -359,6 +366,84 @@ export const PhysicsGameStage: React.FC<Props> = ({
 
   const goalPt = level.goal ?? { x: 300, y: 240 };
 
+  const webTouchLock =
+    Platform.OS === 'web'
+      ? ({ touchAction: 'none', userSelect: 'none', cursor: level.mode === 'draw' ? 'crosshair' : 'default' } as object)
+      : undefined;
+
+  const staticScene = useMemo(
+    () => (
+      <>
+        <Rect x="0" y="0" width={VIRTUAL_WIDTH} height={VIRTUAL_HEIGHT} fill="#FFFDF5" rx="20" />
+        {[100, 200, 300, 400].map((y) => (
+          <Line
+            key={`h-${y}`}
+            x1="0"
+            y1={y}
+            x2={VIRTUAL_WIDTH}
+            y2={y}
+            stroke="#F1EDE1"
+            strokeWidth="1.5"
+          />
+        ))}
+        {[90, 180, 270].map((x) => (
+          <Line
+            key={`v-${x}`}
+            x1={x}
+            y1="0"
+            x2={x}
+            y2={VIRTUAL_HEIGHT}
+            stroke="#F1EDE1"
+            strokeWidth="1.5"
+          />
+        ))}
+        {(level.platforms ?? []).map((p) => {
+          const deg = ((p.angle ?? 0) * 180) / Math.PI;
+          const fill = p.kind === 'bounce' && bouncePulse ? '#FFE97F' : (p.color ?? '#6BCB77');
+          return (
+            <G key={p.id} transform={`translate(${p.x}, ${p.y}) rotate(${deg})`}>
+              <Rect
+                x={-p.width / 2}
+                y={-p.height / 2}
+                width={p.width}
+                height={p.height}
+                rx={10}
+                fill={fill}
+                stroke="#1E293B"
+                strokeWidth="3"
+              />
+              {p.kind === 'hazard' && (
+                <Polygon
+                  points={`${-p.width / 2 + 8},${-p.height / 2} ${-p.width / 2 + 18},${-p.height / 2 - 12} ${-p.width / 2 + 28},${-p.height / 2} 0,${-p.height / 2 - 12} ${p.width / 2 - 28},${-p.height / 2} ${p.width / 2 - 18},${-p.height / 2 - 12} ${p.width / 2 - 8},${-p.height / 2}`}
+                  fill="#FF5D73"
+                  stroke="#1E293B"
+                  strokeWidth="2"
+                />
+              )}
+            </G>
+          );
+        })}
+        {strokes.map((s, idx) => (
+          <Polyline
+            key={`stroke-${idx}`}
+            points={s.map((p) => `${p.x},${p.y}`).join(' ')}
+            fill="none"
+            stroke="#334155"
+            strokeWidth="10"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ))}
+        <G transform={`translate(${goalPt.x}, ${goalPt.y})`}>
+          <Circle r="22" fill="#DCFCE7" stroke="#22C55E" strokeWidth="3" strokeDasharray="5,4" />
+          <Line x1="-6" y1="14" x2="-6" y2="-16" stroke="#1E293B" strokeWidth="3.5" strokeLinecap="round" />
+          <Polygon points="-6,-16 14,-8 -6,0" fill="#22C55E" stroke="#1E293B" strokeWidth="2" />
+        </G>
+      </>
+    ),
+    [level.platforms, bouncePulse, strokes, goalPt.x, goalPt.y]
+  );
+
   return (
     <View style={styles.container}>
       {/* Top HUD */}
@@ -411,37 +496,18 @@ export const PhysicsGameStage: React.FC<Props> = ({
       )}
 
       {/* Interactive Physics Canvas */}
-      <View style={styles.stageWrapper} onLayout={onStageLayout} {...panResponder.panHandlers}>
+      <View
+        style={[styles.stageWrapper, webTouchLock]}
+        onLayout={onStageLayout}
+        {...panResponder.panHandlers}
+      >
         <Svg
           width="100%"
           height="100%"
           viewBox={`0 0 ${VIRTUAL_WIDTH} ${VIRTUAL_HEIGHT}`}
           preserveAspectRatio="none"
         >
-          {/* Soft workshop grid background */}
-          <Rect x="0" y="0" width={VIRTUAL_WIDTH} height={VIRTUAL_HEIGHT} fill="#FFFDF5" rx="20" />
-          {[100, 200, 300, 400].map((y) => (
-            <Line
-              key={`h-${y}`}
-              x1="0"
-              y1={y}
-              x2={VIRTUAL_WIDTH}
-              y2={y}
-              stroke="#F1EDE1"
-              strokeWidth="1.5"
-            />
-          ))}
-          {[90, 180, 270].map((x) => (
-            <Line
-              key={`v-${x}`}
-              x1={x}
-              y1="0"
-              x2={x}
-              y2={VIRTUAL_HEIGHT}
-              stroke="#F1EDE1"
-              strokeWidth="1.5"
-            />
-          ))}
+          {staticScene}
 
           {/* Show-don't-tell dashed hint path on Level 1 */}
           {level.hintPath && status === 'planning' && strokes.length === 0 && (
@@ -456,47 +522,6 @@ export const PhysicsGameStage: React.FC<Props> = ({
             />
           )}
 
-          {/* Platforms */}
-          {(level.platforms ?? []).map((p) => {
-            const deg = ((p.angle ?? 0) * 180) / Math.PI;
-            const fill =
-              p.kind === 'bounce' && bouncePulse ? '#FFE97F' : (p.color ?? '#6BCB77');
-            return (
-              <G key={p.id} transform={`translate(${p.x}, ${p.y}) rotate(${deg})`}>
-                <Rect
-                  x={-p.width / 2}
-                  y={-p.height / 2}
-                  width={p.width}
-                  height={p.height}
-                  rx={10}
-                  fill={fill}
-                  stroke="#1E293B"
-                  strokeWidth="3"
-                />
-                {p.kind === 'hazard' && (
-                  <Polygon
-                    points={`${-p.width / 2 + 8},${-p.height / 2} ${-p.width / 2 + 18},${-p.height / 2 - 12} ${-p.width / 2 + 28},${-p.height / 2} 0,${-p.height / 2 - 12} ${p.width / 2 - 28},${-p.height / 2} ${p.width / 2 - 18},${-p.height / 2 - 12} ${p.width / 2 - 8},${-p.height / 2}`}
-                    fill="#FF5D73"
-                    stroke="#1E293B"
-                    strokeWidth="2"
-                  />
-                )}
-              </G>
-            );
-          })}
-
-          {/* Drawn strokes */}
-          {strokes.map((s, idx) => (
-            <Polyline
-              key={`stroke-${idx}`}
-              points={s.map((p) => `${p.x},${p.y}`).join(' ')}
-              fill="none"
-              stroke="#334155"
-              strokeWidth="10"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          ))}
           {activeStroke.length >= 2 && (
             <Polyline
               points={activeStroke.map((p) => `${p.x},${p.y}`).join(' ')}
@@ -523,13 +548,6 @@ export const PhysicsGameStage: React.FC<Props> = ({
               </G>
             );
           })}
-
-          {/* Goal Flag */}
-          <G transform={`translate(${goalPt.x}, ${goalPt.y})`}>
-            <Circle r="22" fill="#DCFCE7" stroke="#22C55E" strokeWidth="3" strokeDasharray="5,4" />
-            <Line x1="-6" y1="14" x2="-6" y2="-16" stroke="#1E293B" strokeWidth="3.5" strokeLinecap="round" />
-            <Polygon points="-6,-16 14,-8 -6,0" fill="#22C55E" stroke="#1E293B" strokeWidth="2" />
-          </G>
 
           {/* Rolling Mascot Ball */}
           <G transform={`translate(${ballPos.x}, ${ballPos.y}) rotate(${(ballAngle * 180) / Math.PI})`}>

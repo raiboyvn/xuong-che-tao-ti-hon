@@ -131,6 +131,7 @@ test('All 12 native Android WAV sound files exist with valid RIFF/WAVE headers',
     'note_1.wav',
     'note_2.wav',
     'note_3.wav',
+    'bgm.wav',
   ];
   for (const file of expected) {
     const full = path.join(soundsDir, file);

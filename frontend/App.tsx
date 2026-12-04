@@ -20,7 +20,7 @@ import {
   saveProgress,
 } from './src/utils/storage';
 import { triggerHaptic } from './src/utils/haptics';
-import { playSound } from './src/utils/sound';
+import { playSound, setBackgroundMusic } from './src/utils/sound';
 import { HomeMapScreen } from './src/screens/HomeMapScreen';
 import { WorkshopScreen } from './src/screens/WorkshopScreen';
 import { PhysicsGameStage } from './src/components/PhysicsGameStage';
@@ -41,6 +41,13 @@ export default function App() {
   useEffect(() => {
     void loadProgress().then(setProgress);
   }, []);
+
+  // Play gentle looping BGM whenever sound is enabled (auto-pause in Simon Memory)
+  useEffect(() => {
+    const shouldPlayBgm = progress.soundEnabled && screen !== 'simon';
+    setBackgroundMusic(shouldPlayBgm);
+    return () => setBackgroundMusic(false);
+  }, [progress.soundEnabled, screen]);
 
   const persist = (next: PlayerProgress) => {
     setProgress(next);

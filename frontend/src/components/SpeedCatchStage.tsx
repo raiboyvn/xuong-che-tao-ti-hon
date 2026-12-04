@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { LayoutChangeEvent, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Polygon, Rect } from 'react-native-svg';
 import { VIRTUAL_HEIGHT, VIRTUAL_WIDTH } from '../data/levels';
 import { LevelDefinition, MascotStyle } from '../types/game';
@@ -41,6 +41,7 @@ export const SpeedCatchStage: React.FC<Props> = ({
   const [score, setScore] = useState(0);
   const [playerX, setPlayerX] = useState(VIRTUAL_WIDTH / 2);
   const [items, setItems] = useState<FallingItem[]>([]);
+  const [stageWidth, setStageWidth] = useState(VIRTUAL_WIDTH);
 
   const playerXRef = useRef(VIRTUAL_WIDTH / 2);
   const scoreRef = useRef(0);
@@ -48,12 +49,44 @@ export const SpeedCatchStage: React.FC<Props> = ({
   const itemsRef = useRef<FallingItem[]>([]);
   const rafRef = useRef<number | null>(null);
 
+  const setPlayerDirect = (virtualX: number) => {
+    const clamped = Math.max(30, Math.min(VIRTUAL_WIDTH - 30, virtualX));
+    playerXRef.current = clamped;
+    setPlayerX(clamped);
+  };
+
   const movePlayer = (delta: number) => {
-    const next = Math.max(34, Math.min(VIRTUAL_WIDTH - 34, playerXRef.current + delta));
-    playerXRef.current = next;
-    setPlayerX(next);
+    setPlayerDirect(playerXRef.current + delta);
     playSound(soundEnabled, 'tap');
   };
+
+  const dragResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => started && !finished,
+        onMoveShouldSetPanResponder: () => started && !finished,
+        onPanResponderGrant: (evt) => {
+          const vx = (evt.nativeEvent.locationX / Math.max(1, stageWidth)) * VIRTUAL_WIDTH;
+          setPlayerDirect(vx);
+        },
+        onPanResponderMove: (evt) => {
+          const vx = (evt.nativeEvent.locationX / Math.max(1, stageWidth)) * VIRTUAL_WIDTH;
+          setPlayerDirect(vx);
+        },
+      }),
+    [started, finished, stageWidth]
+  );
+
+  // PC keyboard Left/Right support
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !started || finished || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') movePlayer(-42);
+      else if (e.key === 'ArrowRight') movePlayer(42);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [started, finished, soundEnabled]);
 
   useEffect(() => {
     if (!started || finished) return;
@@ -79,10 +112,15 @@ export const SpeedCatchStage: React.FC<Props> = ({
     }, 1000);
 
     let lastSpawn = Date.now();
+    let lastFrame = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const startTs = Date.now();
 
-    const loop = () => {
+    const loop = (nowPerf?: number) => {
       const now = Date.now();
+      const perfNow = nowPerf ?? (typeof performance !== 'undefined' ? performance.now() : now);
+      const dtScale = Math.min(2, Math.max(0.4, (perfNow - lastFrame) / 16.67));
+      lastFrame = perfNow;
+
       const elapsedSec = (now - startTs) / 1000;
       const spawnInterval = Math.max(420, 820 - elapsedSec * 12);
 
@@ -103,7 +141,7 @@ export const SpeedCatchStage: React.FC<Props> = ({
       const kept: FallingItem[] = [];
 
       for (const item of itemsRef.current) {
-        const ny = item.y + item.speed;
+        const ny = item.y + item.speed * dtScale;
         const caught =
           Math.abs(ny - catchY) < 30 && Math.abs(item.x - playerXRef.current) < 38;
 
@@ -167,7 +205,16 @@ export const SpeedCatchStage: React.FC<Props> = ({
         </View>
       </View>
 
-      <View style={styles.stage}>
+      <View
+        style={[
+          styles.stage,
+          Platform.OS === 'web' ? ({ touchAction: 'none', userSelect: 'none' } as object) : undefined,
+        ]}
+        onLayout={(e: LayoutChangeEvent) => {
+          if (e.nativeEvent.layout.width > 0) setStageWidth(e.nativeEvent.layout.width);
+        }}
+        {...dragResponder.panHandlers}
+      >
         <Svg width="100%" height="100%" viewBox={`0 0 ${VIRTUAL_WIDTH} ${VIRTUAL_HEIGHT}`}>
           <Rect x="0" y="0" width={VIRTUAL_WIDTH} height={VIRTUAL_HEIGHT} fill="#EFF6FF" rx="20" />
 
