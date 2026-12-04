@@ -4,8 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { LEVELS, VIRTUAL_HEIGHT, VIRTUAL_WIDTH, WORLDS } from '../frontend/src/data/levels.ts';
 import { PIPE_LEVELS } from '../frontend/src/data/pipeLevels.ts';
-import { PIXEL_TEMPLATES } from '../frontend/src/data/pixelTemplates.ts';
-import { computeRuleTapStars, generateRuleBoard, TAP_RULES } from '../frontend/src/utils/ruleTapLogic.ts';
+import {
+  BOARD_SIZE,
+  canPlaceShape,
+  computeBlockStars,
+  createEmptyBoard,
+  drawRandomTray,
+  placeAndClear,
+} from '../frontend/src/utils/blockBlastLogic.ts';
 import { WORKSHOP_ITEMS } from '../frontend/src/data/workshopItems.ts';
 import {
   generateParentalChallenge,
@@ -95,25 +101,19 @@ test('PIPE_LEVELS has 5 valid non-overlapping levels from 4x4 to 5x5', () => {
   }
 });
 
-test('Rule Tap generates 9-tile boards with at least 2 matching targets per rule', () => {
-  assert.ok(TAP_RULES.length >= 6, 'Should have at least 6 dynamic tap rules');
-  for (const rule of TAP_RULES) {
-    const board = generateRuleBoard(rule);
-    assert.equal(board.length, 9, 'Board must have 9 tiles');
-    const matches = board.filter(rule.matches).length;
-    assert.ok(matches >= 2, `Rule ${rule.id} should guarantee >= 2 matching tiles`);
-  }
-  assert.equal(computeRuleTapStars(16), 3);
-  assert.equal(computeRuleTapStars(10), 2);
-  assert.equal(computeRuleTapStars(5), 1);
-});
-
-test('PIXEL_TEMPLATES has 4 valid 8x8 templates (64 cells each)', () => {
-  assert.equal(PIXEL_TEMPLATES.length, 4, 'Should have 4 pixel templates');
-  for (const tpl of PIXEL_TEMPLATES) {
-    assert.equal(tpl.cells.length, 64, `Template ${tpl.id} must have 64 cells`);
-    assert.ok(tpl.cells.some((c) => c !== ''), `Template ${tpl.id} cannot be blank`);
-  }
+test('Block Blast 8x8 places shapes and clears completed rows cleanly', () => {
+  const board = createEmptyBoard();
+  assert.equal(board.length, BOARD_SIZE);
+  // Pre-fill 7 cells of row 0
+  for (let c = 0; c < 7; c++) board[0][c] = '#3B82F6';
+  const dot = { id: 'test-dot', color: '#EF4444', cells: [[0, 0]] as [number, number][] };
+  assert.equal(canPlaceShape(board, dot, 0, 7), true);
+  assert.equal(canPlaceShape(board, dot, 0, 0), false);
+  const res = placeAndClear(board, dot, 0, 7);
+  assert.equal(res.linesCleared, 1, 'Completing row 0 must clear 1 line');
+  assert.ok(res.nextBoard[0].every((cell) => cell === null), 'Row 0 should be empty after clear');
+  assert.equal(drawRandomTray(3).length, 3);
+  assert.equal(computeBlockStars(120), 3);
 });
 
 test('All 12 native Android WAV sound files exist with valid RIFF/WAVE headers', () => {

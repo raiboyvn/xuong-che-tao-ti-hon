@@ -8,7 +8,6 @@ import {
   MascotHat,
   PipeLevelDefinition,
   PlayerProgress,
-  SavedPixelArt,
   ScreenName,
   WorkshopItem,
 } from './src/types/game';
@@ -27,8 +26,10 @@ import { PhysicsGameStage } from './src/components/PhysicsGameStage';
 import { SpeedCatchStage } from './src/components/SpeedCatchStage';
 import { PipeConnectStage } from './src/components/PipeConnectStage';
 import { SimonMemoryStage } from './src/components/SimonMemoryStage';
-import { RuleTapStage } from './src/components/RuleTapStage';
-import { PixelArtStage } from './src/components/PixelArtStage';
+import { BlockBlastStage } from './src/components/BlockBlastStage';
+import { RunnerJumpStage } from './src/components/RunnerJumpStage';
+import { WhackBotStage } from './src/components/WhackBotStage';
+import { MemoryMatchStage } from './src/components/MemoryMatchStage';
 import { ParentalGateModal } from './src/components/ParentalGateModal';
 
 export default function App() {
@@ -56,24 +57,22 @@ export default function App() {
 
   const handleCompleteLevel = (starsEarned: number) => {
     const prev = progress.starsByLevel[activeLevel.id] ?? 0;
-    const best = Math.max(prev, starsEarned);
     persist({
       ...progress,
       starsByLevel: {
         ...progress.starsByLevel,
-        [activeLevel.id]: best,
+        [activeLevel.id]: Math.max(prev, starsEarned),
       },
     });
   };
 
   const handleCompletePipeLevel = (starsEarned: number) => {
     const prev = progress.pipeStarsByLevel?.[activePipeLevel.id] ?? 0;
-    const best = Math.max(prev, starsEarned);
     persist({
       ...progress,
       pipeStarsByLevel: {
         ...(progress.pipeStarsByLevel ?? {}),
-        [activePipeLevel.id]: best,
+        [activePipeLevel.id]: Math.max(prev, starsEarned),
       },
     });
   };
@@ -86,21 +85,36 @@ export default function App() {
     });
   };
 
-  const handleRuleTapComplete = (score: number, starsEarned: number) => {
+  const handleBlocksUpdate = (score: number, starsEarned: number) => {
     persist({
       ...progress,
-      ruleTapBestScore: Math.max(progress.ruleTapBestScore ?? 0, score),
-      ruleTapStars: Math.max(progress.ruleTapStars ?? 0, starsEarned),
+      blocksBestScore: Math.max(progress.blocksBestScore ?? 0, score),
+      blocksStars: Math.max(progress.blocksStars ?? 0, starsEarned),
     });
   };
 
-  const handleSavePixelArt = (art: SavedPixelArt, earnedStar: boolean) => {
-    const prevArts = progress.savedPixelArts ?? [];
-    const nextStars = earnedStar ? Math.min(3, (progress.pixelStars ?? 0) + 1) : (progress.pixelStars ?? 0);
+  const handleRunnerComplete = (score: number, starsEarned: number) => {
     persist({
       ...progress,
-      pixelStars: nextStars,
-      savedPixelArts: [...prevArts.slice(-9), art],
+      runnerBestScore: Math.max(progress.runnerBestScore ?? 0, score),
+      runnerStars: Math.max(progress.runnerStars ?? 0, starsEarned),
+    });
+  };
+
+  const handleWhackComplete = (score: number, starsEarned: number) => {
+    persist({
+      ...progress,
+      whackBestScore: Math.max(progress.whackBestScore ?? 0, score),
+      whackStars: Math.max(progress.whackStars ?? 0, starsEarned),
+    });
+  };
+
+  const handleMemoryComplete = (moves: number, starsEarned: number) => {
+    const prevBest = progress.memoryBestMoves ?? 0;
+    persist({
+      ...progress,
+      memoryBestMoves: prevBest === 0 ? moves : Math.min(prevBest, moves),
+      memoryStars: Math.max(progress.memoryStars ?? 0, starsEarned),
     });
   };
 
@@ -132,6 +146,10 @@ export default function App() {
   };
 
   const nextPipeLevel = PIPE_LEVELS.find((l) => l.id === activePipeLevel.id + 1);
+  const goHome = () => {
+    playSound(progress.soundEnabled, 'tap');
+    setScreen('home');
+  };
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -154,13 +172,21 @@ export default function App() {
               playSound(progress.soundEnabled, 'tap');
               setScreen('simon');
             }}
-            onOpenRuleTap={() => {
+            onOpenBlocks={() => {
               playSound(progress.soundEnabled, 'tap');
-              setScreen('ruletap');
+              setScreen('blocks');
             }}
-            onOpenPixel={() => {
+            onOpenRunner={() => {
               playSound(progress.soundEnabled, 'tap');
-              setScreen('pixel');
+              setScreen('runner');
+            }}
+            onOpenWhack={() => {
+              playSound(progress.soundEnabled, 'tap');
+              setScreen('whack');
+            }}
+            onOpenMemory={() => {
+              playSound(progress.soundEnabled, 'tap');
+              setScreen('memory');
             }}
             onOpenWorkshop={() => {
               playSound(progress.soundEnabled, 'tap');
@@ -182,10 +208,7 @@ export default function App() {
           <WorkshopScreen
             progress={progress}
             onSelectOrUnlock={handleWorkshopSelect}
-            onBack={() => {
-              playSound(progress.soundEnabled, 'tap');
-              setScreen('home');
-            }}
+            onBack={goHome}
           />
         )}
 
@@ -197,10 +220,7 @@ export default function App() {
               hapticsEnabled={progress.hapticsEnabled}
               soundEnabled={progress.soundEnabled}
               onComplete={handleCompleteLevel}
-              onBack={() => {
-                playSound(progress.soundEnabled, 'tap');
-                setScreen('home');
-              }}
+              onBack={goHome}
             />
           ) : (
             <PhysicsGameStage
@@ -209,10 +229,7 @@ export default function App() {
               hapticsEnabled={progress.hapticsEnabled}
               soundEnabled={progress.soundEnabled}
               onComplete={handleCompleteLevel}
-              onBack={() => {
-                playSound(progress.soundEnabled, 'tap');
-                setScreen('home');
-              }}
+              onBack={goHome}
             />
           ))}
 
@@ -231,10 +248,7 @@ export default function App() {
                   }
                 : undefined
             }
-            onBack={() => {
-              playSound(progress.soundEnabled, 'tap');
-              setScreen('home');
-            }}
+            onBack={goHome}
           />
         )}
 
@@ -245,38 +259,51 @@ export default function App() {
             hapticsEnabled={progress.hapticsEnabled}
             soundEnabled={progress.soundEnabled}
             onProgress={handleSimonProgress}
-            onBack={() => {
-              playSound(progress.soundEnabled, 'tap');
-              setScreen('home');
-            }}
+            onBack={goHome}
           />
         )}
 
-        {screen === 'ruletap' && (
-          <RuleTapStage
+        {screen === 'blocks' && (
+          <BlockBlastStage
             mascotStyle={progress.mascot}
-            bestScore={progress.ruleTapBestScore ?? 0}
+            bestScore={progress.blocksBestScore ?? 0}
             hapticsEnabled={progress.hapticsEnabled}
             soundEnabled={progress.soundEnabled}
-            onComplete={handleRuleTapComplete}
-            onBack={() => {
-              playSound(progress.soundEnabled, 'tap');
-              setScreen('home');
-            }}
+            onScoreUpdate={handleBlocksUpdate}
+            onBack={goHome}
           />
         )}
 
-        {screen === 'pixel' && (
-          <PixelArtStage
+        {screen === 'runner' && (
+          <RunnerJumpStage
             mascotStyle={progress.mascot}
-            savedArts={progress.savedPixelArts ?? []}
+            bestScore={progress.runnerBestScore ?? 0}
             hapticsEnabled={progress.hapticsEnabled}
             soundEnabled={progress.soundEnabled}
-            onSaveArt={handleSavePixelArt}
-            onBack={() => {
-              playSound(progress.soundEnabled, 'tap');
-              setScreen('home');
-            }}
+            onComplete={handleRunnerComplete}
+            onBack={goHome}
+          />
+        )}
+
+        {screen === 'whack' && (
+          <WhackBotStage
+            mascotStyle={progress.mascot}
+            bestScore={progress.whackBestScore ?? 0}
+            hapticsEnabled={progress.hapticsEnabled}
+            soundEnabled={progress.soundEnabled}
+            onComplete={handleWhackComplete}
+            onBack={goHome}
+          />
+        )}
+
+        {screen === 'memory' && (
+          <MemoryMatchStage
+            mascotStyle={progress.mascot}
+            bestMoves={progress.memoryBestMoves ?? 0}
+            hapticsEnabled={progress.hapticsEnabled}
+            soundEnabled={progress.soundEnabled}
+            onComplete={handleMemoryComplete}
+            onBack={goHome}
           />
         )}
       </View>

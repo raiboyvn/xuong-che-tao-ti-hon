@@ -8,10 +8,14 @@ export const DEFAULT_PROGRESS: PlayerProgress = {
   pipeStarsByLevel: {},
   simonStars: 0,
   simonBestRound: 0,
-  ruleTapStars: 0,
-  ruleTapBestScore: 0,
-  pixelStars: 0,
-  savedPixelArts: [],
+  blocksStars: 0,
+  blocksBestScore: 0,
+  runnerStars: 0,
+  runnerBestScore: 0,
+  whackStars: 0,
+  whackBestScore: 0,
+  memoryStars: 0,
+  memoryBestMoves: 0,
   unlockedItems: ['color-sky', 'hat-none'],
   mascot: {
     color: '#4D96FF',
@@ -28,8 +32,10 @@ export function getTotalStars(progress: PlayerProgress): number {
     physicsStars +
     pipeStars +
     (progress.simonStars ?? 0) +
-    (progress.ruleTapStars ?? 0) +
-    (progress.pixelStars ?? 0)
+    (progress.blocksStars ?? 0) +
+    (progress.runnerStars ?? 0) +
+    (progress.whackStars ?? 0) +
+    (progress.memoryStars ?? 0)
   );
 }
 

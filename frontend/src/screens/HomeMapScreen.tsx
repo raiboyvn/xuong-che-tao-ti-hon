@@ -11,14 +11,16 @@ interface Props {
   onSelectLevel: (level: LevelDefinition) => void;
   onSelectPipeLevel: (level: PipeLevelDefinition) => void;
   onOpenSimon: () => void;
-  onOpenRuleTap: () => void;
-  onOpenPixel: () => void;
+  onOpenBlocks: () => void;
+  onOpenRunner: () => void;
+  onOpenWhack: () => void;
+  onOpenMemory: () => void;
   onOpenWorkshop: () => void;
   onOpenParents: () => void;
   onToggleSound: () => void;
 }
 
-type HubTab = 'physics' | 'pipe' | 'simon' | 'ruletap' | 'pixel';
+type HubTab = 'physics' | 'pipe' | 'simon' | 'blocks' | 'runner' | 'whack' | 'memory';
 
 const MODE_LABELS: Record<LevelDefinition['mode'], string> = {
   draw: '✏️ Vẽ Vật Lý',
@@ -37,8 +39,10 @@ export const HomeMapScreen: React.FC<Props> = ({
   onSelectLevel,
   onSelectPipeLevel,
   onOpenSimon,
-  onOpenRuleTap,
-  onOpenPixel,
+  onOpenBlocks,
+  onOpenRunner,
+  onOpenWhack,
+  onOpenMemory,
   onOpenWorkshop,
   onOpenParents,
   onToggleSound,
@@ -47,7 +51,7 @@ export const HomeMapScreen: React.FC<Props> = ({
   const [selectedWorld, setSelectedWorld] = useState<string>('Tất cả');
 
   const totalStars = getTotalStars(progress);
-  const maxStars = LEVELS.length * 3 + PIPE_LEVELS.length * 3 + 9;
+  const maxStars = LEVELS.length * 3 + PIPE_LEVELS.length * 3 + 15;
 
   const visibleLevels =
     selectedWorld === 'Tất cả'
@@ -80,23 +84,25 @@ export const HomeMapScreen: React.FC<Props> = ({
 
       {/* Hero Mascot Banner */}
       <View style={styles.heroCard}>
-        <MascotAvatar styleConfig={progress.mascot} expression="happy" size={66} />
+        <MascotAvatar styleConfig={progress.mascot} expression="happy" size={62} />
         <View style={{ flex: 1 }}>
           <Text style={styles.appTitle}>Xưởng Chế Tạo Tí Hon</Text>
           <Text style={styles.appSubtitle}>
-            5 trò chơi tư duy, sáng tạo & phản xạ dùng chung sao ⭐ cho bé 6+!
+            7 trò chơi tư duy, sáng tạo & phản xạ dùng chung sao ⭐ cho bé 6+!
           </Text>
         </View>
       </View>
 
-      {/* 5-Game Hub Switcher — visible flex-wrap grid, never clipped */}
+      {/* 7-Game Hub Switcher — clean flex-wrap grid, never clipped */}
       <View style={styles.hubRow}>
         {[
           { id: 'physics' as HubTab, emoji: '🏗️', label: 'Vẽ & Lò Xo' },
+          { id: 'blocks' as HubTab, emoji: '🧱', label: 'Xếp Khối' },
+          { id: 'runner' as HubTab, emoji: '🏃', label: 'Bíp Nhảy' },
+          { id: 'whack' as HubTab, emoji: '🔨', label: 'Đập Robot' },
           { id: 'pipe' as HubTab, emoji: '🧩', label: 'Nối Ống' },
+          { id: 'memory' as HubTab, emoji: '🃏', label: 'Lật Thẻ' },
           { id: 'simon' as HubTab, emoji: '🎵', label: 'Đèn Nhạc' },
-          { id: 'ruletap' as HubTab, emoji: '⚡', label: 'Chạm Luật' },
-          { id: 'pixel' as HubTab, emoji: '🎨', label: 'Vẽ Pixel' },
         ].map((tab) => {
           const active = activeHub === tab.id;
           return (
@@ -167,7 +173,7 @@ export const HomeMapScreen: React.FC<Props> = ({
         </>
       )}
 
-      {/* HUB 2: Pipe Connect Logic (5 levels) */}
+      {/* HUB 2: Pipe Connect (5 levels) */}
       {activeHub === 'pipe' && (
         <ScrollView contentContainerStyle={styles.mapList} showsVerticalScrollIndicator={false}>
           {PIPE_LEVELS.map((pl) => {
@@ -203,67 +209,109 @@ export const HomeMapScreen: React.FC<Props> = ({
         </ScrollView>
       )}
 
-      {/* HUB 3: Simon Musical Memory */}
-      {activeHub === 'simon' && (
-        <View style={styles.simonCard}>
-          <Text style={styles.simonEmoji}>🎵🔴🔵🟡🟢</Text>
-          <Text style={styles.simonTitle}>Nhớ Nhịp Đèn Nhạc</Text>
-          <Text style={styles.simonDesc}>
-            Lắng nghe giai điệu từ 4 nút màu phát sáng và bấm lặp lại đúng thứ tự! Rèn trí nhớ siêu phàm & phản xạ nhanh.
+      {/* HUB 3: Block Blast 8x8 */}
+      {activeHub === 'blocks' && (
+        <View style={[styles.featureCard, { borderColor: '#FF8A3D' }]}>
+          <Text style={styles.featureEmoji}>🧱💥🔥</Text>
+          <Text style={styles.featureTitle}>Xếp Khối Nổ Hàng 8×8</Text>
+          <Text style={styles.featureDesc}>
+            Đặt các khối màu vào bảng 8×8 để lấp đầy hàng ngang hoặc cột dọc là nổ tung ăn điểm combo! Cực cuốn & rèn tư duy không gian.
           </Text>
-          <View style={styles.simonStats}>
-            <Text style={styles.simonStatText}>🏆 Kỷ lục: Vòng {progress.simonBestRound ?? 0}</Text>
-            <Text style={styles.simonStatText}>
+          <View style={styles.featureStats}>
+            <Text style={styles.featureStatText}>🏆 Kỷ lục: {progress.blocksBestScore ?? 0} điểm</Text>
+            <Text style={styles.featureStatText}>
+              {'⭐'.repeat(progress.blocksStars ?? 0)}
+              {'☆'.repeat(3 - (progress.blocksStars ?? 0))}
+            </Text>
+          </View>
+          <Pressable style={styles.featurePlayBtn} onPress={onOpenBlocks}>
+            <Text style={styles.featurePlayBtnText}>▶ Chơi Xếp Khối 8×8!</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {/* HUB 4: Runner Jump */}
+      {activeHub === 'runner' && (
+        <View style={[styles.featureCard, { borderColor: '#3B82F6' }]}>
+          <Text style={styles.featureEmoji}>🏃⭐⬆️⚡</Text>
+          <Text style={styles.featureTitle}>Bíp Nhảy Vượt Gai</Text>
+          <Text style={styles.featureDesc}>
+            Chạm màn hình nhảy đơn hoặc nhảy kép trên không để vượt chướng ngại vật, ăn sao bay lơ lửng và lập kỷ lục tốc độ!
+          </Text>
+          <View style={styles.featureStats}>
+            <Text style={styles.featureStatText}>🏆 Kỷ lục: {progress.runnerBestScore ?? 0} điểm</Text>
+            <Text style={styles.featureStatText}>
+              {'⭐'.repeat(progress.runnerStars ?? 0)}
+              {'☆'.repeat(3 - (progress.runnerStars ?? 0))}
+            </Text>
+          </View>
+          <Pressable style={styles.featurePlayBtn} onPress={onOpenRunner}>
+            <Text style={styles.featurePlayBtnText}>▶ Chơi Bíp Nhảy!</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {/* HUB 5: Whack-a-Bot */}
+      {activeHub === 'whack' && (
+        <View style={[styles.featureCard, { borderColor: '#F59E0B' }]}>
+          <Text style={styles.featureEmoji}>🔨🤖🌟💣</Text>
+          <Text style={styles.featureTitle}>Đập Robot Tinh Nghịch</Text>
+          <Text style={styles.featureDesc}>
+            30 giây phản xạ cực đã tay: đập robot xanh (+1), săn robot vàng (+3), né bom hẹn giờ (-2) để giữ chuỗi combo!
+          </Text>
+          <View style={styles.featureStats}>
+            <Text style={styles.featureStatText}>🏆 Kỷ lục: {progress.whackBestScore ?? 0} điểm</Text>
+            <Text style={styles.featureStatText}>
+              {'⭐'.repeat(progress.whackStars ?? 0)}
+              {'☆'.repeat(3 - (progress.whackStars ?? 0))}
+            </Text>
+          </View>
+          <Pressable style={styles.featurePlayBtn} onPress={onOpenWhack}>
+            <Text style={styles.featurePlayBtnText}>▶ Chơi Đập Robot!</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {/* HUB 6: Memory Match */}
+      {activeHub === 'memory' && (
+        <View style={[styles.featureCard, { borderColor: '#8B5CF6' }]}>
+          <Text style={styles.featureEmoji}>🃏🚀🦕🦄</Text>
+          <Text style={styles.featureTitle}>Lật Thẻ Siêu Trí Nhớ</Text>
+          <Text style={styles.featureDesc}>
+            Ghi nhớ vị trí và lật mở 8 cặp thẻ hình dễ thương trong ít lượt nhất! Hoàn thành dưới 14 lượt nhận đủ 3 ⭐.
+          </Text>
+          <View style={styles.featureStats}>
+            <Text style={styles.featureStatText}>
+              🏆 Tốt nhất: {progress.memoryBestMoves > 0 ? `${progress.memoryBestMoves} lượt` : 'Chưa có'}
+            </Text>
+            <Text style={styles.featureStatText}>
+              {'⭐'.repeat(progress.memoryStars ?? 0)}
+              {'☆'.repeat(3 - (progress.memoryStars ?? 0))}
+            </Text>
+          </View>
+          <Pressable style={styles.featurePlayBtn} onPress={onOpenMemory}>
+            <Text style={styles.featurePlayBtnText}>▶ Chơi Lật Thẻ!</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {/* HUB 7: Simon Musical Memory */}
+      {activeHub === 'simon' && (
+        <View style={[styles.featureCard, { borderColor: '#EC4899' }]}>
+          <Text style={styles.featureEmoji}>🎵🔴🔵🟡🟢</Text>
+          <Text style={styles.featureTitle}>Nhớ Nhịp Đèn Nhạc</Text>
+          <Text style={styles.featureDesc}>
+            Lắng nghe giai điệu từ 4 nút màu phát sáng và bấm lặp lại đúng thứ tự! Rèn trí nhớ ngắn hạn & phản xạ nhanh.
+          </Text>
+          <View style={styles.featureStats}>
+            <Text style={styles.featureStatText}>🏆 Kỷ lục: Vòng {progress.simonBestRound ?? 0}</Text>
+            <Text style={styles.featureStatText}>
               {'⭐'.repeat(progress.simonStars ?? 0)}
               {'☆'.repeat(3 - (progress.simonStars ?? 0))}
             </Text>
           </View>
-          <Pressable style={styles.simonPlayBtn} onPress={onOpenSimon}>
-            <Text style={styles.simonPlayBtnText}>▶ Chơi Nhớ Đèn Nhạc!</Text>
-          </Pressable>
-        </View>
-      )}
-
-      {/* HUB 4: Rule Tap Quick Reflex */}
-      {activeHub === 'ruletap' && (
-        <View style={[styles.simonCard, { borderColor: '#F59E0B' }]}>
-          <Text style={styles.simonEmoji}>⚡⭐🔵🔢</Text>
-          <Text style={styles.simonTitle}>Chạm Nhanh Theo Luật</Text>
-          <Text style={styles.simonDesc}>
-            Chạm đúng hình, màu hoặc số theo luật đổi bất ngờ sau mỗi 9 giây! Luyện phản xạ siêu tốc và khả năng tập trung.
-          </Text>
-          <View style={styles.simonStats}>
-            <Text style={styles.simonStatText}>🏆 Kỷ lục: {progress.ruleTapBestScore ?? 0} điểm</Text>
-            <Text style={styles.simonStatText}>
-              {'⭐'.repeat(progress.ruleTapStars ?? 0)}
-              {'☆'.repeat(3 - (progress.ruleTapStars ?? 0))}
-            </Text>
-          </View>
-          <Pressable style={styles.simonPlayBtn} onPress={onOpenRuleTap}>
-            <Text style={styles.simonPlayBtnText}>▶ Chơi Chạm Theo Luật!</Text>
-          </Pressable>
-        </View>
-      )}
-
-      {/* HUB 5: Pixel Art Studio */}
-      {activeHub === 'pixel' && (
-        <View style={[styles.simonCard, { borderColor: '#EC4899' }]}>
-          <Text style={styles.simonEmoji}>🎨❤️🚀🦕🌈</Text>
-          <Text style={styles.simonTitle}>Xưởng Vẽ Pixel Sáng Tạo</Text>
-          <Text style={styles.simonDesc}>
-            Tô màu theo 4 mẫu cực dễ thương (Trái Tim, Tên Lửa, Khủng Long, Cầu Vồng) hoặc tự do sáng tạo tranh 8×8 và lưu bộ sưu tập!
-          </Text>
-          <View style={styles.simonStats}>
-            <Text style={styles.simonStatText}>
-              🖼️ Đã lưu: {(progress.savedPixelArts ?? []).length} tranh
-            </Text>
-            <Text style={styles.simonStatText}>
-              {'⭐'.repeat(progress.pixelStars ?? 0)}
-              {'☆'.repeat(3 - (progress.pixelStars ?? 0))}
-            </Text>
-          </View>
-          <Pressable style={styles.simonPlayBtn} onPress={onOpenPixel}>
-            <Text style={styles.simonPlayBtnText}>▶ Mở Xưởng Vẽ Pixel!</Text>
+          <Pressable style={styles.featurePlayBtn} onPress={onOpenSimon}>
+            <Text style={styles.featurePlayBtnText}>▶ Chơi Nhớ Đèn Nhạc!</Text>
           </Pressable>
         </View>
       )}
@@ -309,13 +357,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
-    padding: 12,
+    padding: 11,
     borderWidth: 3,
     borderColor: '#FDE047',
     gap: 10,
   },
-  appTitle: { fontSize: 19, fontWeight: '900', color: '#1E293B' },
-  appSubtitle: { fontSize: 12.5, fontWeight: '600', color: '#475569', marginTop: 2 },
+  appTitle: { fontSize: 18.5, fontWeight: '900', color: '#1E293B' },
+  appSubtitle: { fontSize: 12, fontWeight: '600', color: '#475569', marginTop: 2 },
   hubRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -324,24 +372,24 @@ const styles = StyleSheet.create({
   },
   hubBtn: {
     flexGrow: 1,
-    minWidth: '30%',
+    minWidth: '22%',
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    paddingVertical: 8,
-    paddingHorizontal: 8,
+    borderRadius: 15,
+    paddingVertical: 7,
+    paddingHorizontal: 7,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2.5,
+    borderWidth: 2,
     borderColor: '#CBD5E1',
-    gap: 5,
+    gap: 4,
   },
   hubBtnActive: {
     backgroundColor: '#FF8A3D',
     borderColor: '#1E293B',
   },
-  hubEmoji: { fontSize: 16 },
-  hubLabel: { fontSize: 12.5, fontWeight: '900', color: '#334155' },
+  hubEmoji: { fontSize: 15 },
+  hubLabel: { fontSize: 12, fontWeight: '900', color: '#334155' },
   hubLabelActive: { color: '#FFFFFF' },
   worldTabs: {
     flexDirection: 'row',
@@ -358,7 +406,7 @@ const styles = StyleSheet.create({
     borderColor: '#CBD5E1',
   },
   worldTabActive: { backgroundColor: '#1E293B', borderColor: '#1E293B' },
-  worldTabText: { fontSize: 12.5, fontWeight: '800', color: '#334155' },
+  worldTabText: { fontSize: 12, fontWeight: '800', color: '#334155' },
   worldTabTextActive: { color: '#FFFFFF' },
   mapList: { gap: 10, paddingBottom: 24 },
   levelCard: {
@@ -371,20 +419,20 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
     borderLeftWidth: 8,
     gap: 10,
-    minHeight: 86,
+    minHeight: 84,
   },
   levelNum: {
-    width: 46,
-    height: 46,
-    borderRadius: 15,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2.5,
     borderColor: '#1E293B',
   },
-  levelNumText: { fontSize: 20, fontWeight: '900', color: '#FFFFFF' },
-  worldTag: { fontSize: 11.5, fontWeight: '800', color: '#64748B' },
-  levelTitle: { fontSize: 16, fontWeight: '900', color: '#1E293B' },
+  levelNumText: { fontSize: 19, fontWeight: '900', color: '#FFFFFF' },
+  worldTag: { fontSize: 11, fontWeight: '800', color: '#64748B' },
+  levelTitle: { fontSize: 15.5, fontWeight: '900', color: '#1E293B' },
   levelSub: { fontSize: 12, color: '#475569', fontWeight: '600' },
   starsCol: { alignItems: 'flex-end', gap: 6 },
   starsDisplay: { fontSize: 13.5, letterSpacing: 1 },
@@ -398,7 +446,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     overflow: 'hidden',
   },
-  simonCard: {
+  featureCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 26,
     padding: 22,
@@ -406,12 +454,12 @@ const styles = StyleSheet.create({
     borderColor: '#C4B5FD',
     alignItems: 'center',
     gap: 12,
-    marginTop: 8,
+    marginTop: 6,
   },
-  simonEmoji: { fontSize: 32, letterSpacing: 4 },
-  simonTitle: { fontSize: 22, fontWeight: '900', color: '#1E293B' },
-  simonDesc: { fontSize: 14, color: '#475569', textAlign: 'center', fontWeight: '600', lineHeight: 20 },
-  simonStats: {
+  featureEmoji: { fontSize: 32, letterSpacing: 4 },
+  featureTitle: { fontSize: 21, fontWeight: '900', color: '#1E293B', textAlign: 'center' },
+  featureDesc: { fontSize: 14, color: '#475569', textAlign: 'center', fontWeight: '600', lineHeight: 20 },
+  featureStats: {
     flexDirection: 'row',
     gap: 16,
     backgroundColor: '#F8FAFC',
@@ -419,8 +467,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 14,
   },
-  simonStatText: { fontSize: 15, fontWeight: '900', color: '#334155' },
-  simonPlayBtn: {
+  featureStatText: { fontSize: 15, fontWeight: '900', color: '#334155' },
+  featurePlayBtn: {
     width: '100%',
     minHeight: 56,
     backgroundColor: '#4ADE80',
@@ -431,5 +479,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 4,
   },
-  simonPlayBtnText: { fontSize: 18, fontWeight: '900', color: '#1E293B' },
+  featurePlayBtnText: { fontSize: 17.5, fontWeight: '900', color: '#1E293B' },
 });

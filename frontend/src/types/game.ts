@@ -64,23 +64,30 @@ export interface PlayerProgress {
   pipeStarsByLevel: Record<number, number>;
   simonStars: number;
   simonBestRound: number;
-  ruleTapStars: number;
-  ruleTapBestScore: number;
-  pixelStars: number;
-  savedPixelArts: SavedPixelArt[];
+  blocksStars: number;
+  blocksBestScore: number;
+  runnerStars: number;
+  runnerBestScore: number;
+  whackStars: number;
+  whackBestScore: number;
+  memoryStars: number;
+  memoryBestMoves: number;
   unlockedItems: string[];
   mascot: MascotStyle;
   hapticsEnabled: boolean;
   soundEnabled: boolean;
 }
 
-export type ScreenName = 'home' | 'play' | 'workshop' | 'pipe' | 'simon' | 'ruletap' | 'pixel';
-
-export interface SavedPixelArt {
-  id: string;
-  title: string;
-  grid: string[]; // 64 hex colors or '' for empty
-}
+export type ScreenName =
+  | 'home'
+  | 'play'
+  | 'workshop'
+  | 'pipe'
+  | 'simon'
+  | 'blocks'
+  | 'runner'
+  | 'whack'
+  | 'memory';
 
 export interface PipePairSpec {
   id: string;
